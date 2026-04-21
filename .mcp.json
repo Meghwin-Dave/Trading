@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "tradingview": {
+      "command": "C:/Program Files/nodejs/node.exe",
+      "args": ["C:/Users/MEGHWIN/tradingview-mcp/src/server.js"],
+      "env": {
+        "PATH": "C:/Program Files/nodejs;C:/Windows/system32;C:/Windows;C:/Windows/System32/Wbem",
+        "CDP_PORT": "9229"
+      }
+    }
+  }
+}

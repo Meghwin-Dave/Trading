@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git --version)",
+      "Bash(npm install *)",
+      "Read(//c/Program Files/**)",
+      "Read(//c/Program Files \\(x86\\)/**)",
+      "Bash(curl -s http://localhost:9222/json/version)",
+      "mcp__scheduled-tasks__create_scheduled_task",
+      "Bash(netstat -ano)",
+      "PowerShell(Get-AppxPackage -Name \"TradingView.Desktop\")",
+      "PowerShell(taskkill /F /IM TradingView.exe 2>$null)",
+      "PowerShell(Start-Process \"C:\\\\Program Files\\\\WindowsApps\\\\TradingView.Desktop_3.0.0.7652_x64__n534cwy3pjxzj\\\\TradingView.exe\" -ArgumentList \"--remote-debugging-port=9229\")",
+      "Bash(curl -s http://localhost:9229/json/version)",
+      "mcp__tradingview__tv_health_check",
+      "Bash(npm create *)",
+      "Bash(npx tailwindcss *)",
+      "Bash(npm run *)",
+      "Bash(start npm *)",
+      "mcp__Claude_Preview__preview_start"
+    ]
+  }
+}
