@@ -2,6 +2,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import {
   Flame, TrendingUp, TrendingDown, Target, ShieldAlert,
   CheckCircle, Circle, Clock, Layers, Activity, Link2, Link2Off,
+  AlertTriangle, ChevronUp, ChevronDown,
 } from 'lucide-react'
 
 function timeAgo(iso) {
@@ -11,19 +12,29 @@ function timeAgo(iso) {
   return `${diff} min ago`
 }
 
-function ConfidenceBand({ confPct, color }) {
-  const band = confPct >= 80 ? 'STRONG TREND DAY' : 'TRADABLE SETUP'
-  const bandColor = confPct >= 80 ? '#00d084' : '#f59e0b'
+function ConfidenceBand({ confPct, adjustedPct, delta, reasons, color }) {
+  const band      = adjustedPct >= 80 ? 'STRONG TREND DAY' : 'TRADABLE SETUP'
+  const bandColor = adjustedPct >= 80 ? '#00d084' : '#f59e0b'
+  const hasDelta  = delta !== 0 && delta !== undefined
+  const deltaColor = delta > 0 ? '#00d084' : '#ff4d6d'
+  const DeltaIcon  = delta > 0 ? ChevronUp : ChevronDown
   return (
     <div className="space-y-1.5">
       <div className="flex justify-between items-center">
         <span className="text-[10px] text-slate-500 uppercase tracking-wider">Confidence</span>
         <div className="flex items-center gap-2">
+          {hasDelta && (
+            <span className="flex items-center gap-0.5 text-[10px] font-bold"
+              style={{ color: deltaColor }}>
+              <DeltaIcon size={10} />
+              {delta > 0 ? '+' : ''}{Math.round(delta * 100)}%
+            </span>
+          )}
           <span className="text-[10px] font-bold px-2 py-0.5 rounded-full"
             style={{ color: bandColor, background: `${bandColor}18`, border: `1px solid ${bandColor}30` }}>
             {band}
           </span>
-          <span className="text-sm font-black tabular-nums" style={{ color }}>{confPct}%</span>
+          <span className="text-sm font-black tabular-nums" style={{ color }}>{adjustedPct}%</span>
         </div>
       </div>
       <div className="h-2 rounded-full bg-white/6 overflow-hidden">
@@ -31,10 +42,19 @@ function ConfidenceBand({ confPct, color }) {
           className="h-2 rounded-full"
           style={{ background: `linear-gradient(90deg, ${color}88, ${color})` }}
           initial={{ width: 0 }}
-          animate={{ width: `${confPct}%` }}
+          animate={{ width: `${adjustedPct}%` }}
           transition={{ duration: 0.8, ease: 'easeOut' }}
         />
       </div>
+      {reasons && reasons.length > 0 && (
+        <div className="flex flex-wrap gap-1 pt-0.5">
+          {reasons.map((r, i) => (
+            <span key={i} className="text-[9px] px-1.5 py-0.5 rounded-full bg-white/5 text-slate-500">
+              {r}
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
@@ -95,10 +115,15 @@ function EmptyState({ darkMode, alertsEnabled }) {
 }
 
 export default function BestTradeCard({ bestSetup, aligned, darkMode, alertsEnabled }) {
-  const isBull     = bestSetup?.direction === 'bullish'
-  const color      = isBull ? '#00d084' : '#ff4d6d'
-  const glowClass  = isBull ? 'animate-pulse_glow_green' : 'animate-pulse_glow_red'
-  const confPct    = bestSetup ? Math.round(bestSetup.confidence * 100) : 0
+  const isBull        = bestSetup?.direction === 'bullish'
+  const color         = isBull ? '#00d084' : '#ff4d6d'
+  const glowClass     = isBull ? 'animate-pulse_glow_green' : 'animate-pulse_glow_red'
+  const rawConfPct    = bestSetup ? Math.round(bestSetup.confidence * 100) : 0
+  const adjConfPct    = bestSetup ? Math.round((bestSetup.adjustedConfidence ?? bestSetup.confidence) * 100) : 0
+  const confDelta     = bestSetup?.confidenceDelta ?? 0
+  const confReasons   = bestSetup?.confidenceReasons ?? []
+  const isRejected    = bestSetup?.rejected ?? false
+  const rejectReasons = bestSetup?.rejectReasons ?? []
   const { tradePlan } = bestSetup ?? {}
 
   return (
@@ -124,17 +149,25 @@ export default function BestTradeCard({ bestSetup, aligned, darkMode, alertsEnab
           )}
         </div>
 
-        {/* Alignment indicator */}
-        {bestSetup && (
-          <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[10px] font-semibold ${
-            aligned
-              ? 'bg-green-500/10 text-green-400 border border-green-500/20'
-              : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-          }`}>
-            {aligned ? <Link2 size={11} /> : <Link2Off size={11} />}
-            {aligned ? 'Markets Aligned' : 'Check Alignment'}
-          </div>
-        )}
+        {/* Alignment + Avoid indicators */}
+        <div className="flex items-center gap-2">
+          {bestSetup && isRejected && (
+            <div className="flex items-center gap-1 px-2 py-1 rounded-xl text-[10px] font-bold bg-red-500/10 text-red-400 border border-red-500/20">
+              <AlertTriangle size={10} />
+              AVOID
+            </div>
+          )}
+          {bestSetup && (
+            <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[10px] font-semibold ${
+              aligned
+                ? 'bg-green-500/10 text-green-400 border border-green-500/20'
+                : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+            }`}>
+              {aligned ? <Link2 size={11} /> : <Link2Off size={11} />}
+              {aligned ? 'Markets Aligned' : 'Check Alignment'}
+            </div>
+          )}
+        </div>
       </div>
 
       <AnimatePresence mode="wait">
@@ -230,8 +263,27 @@ export default function BestTradeCard({ bestSetup, aligned, darkMode, alertsEnab
 
             {/* ── Confidence bar ─────────────────────────────────────────── */}
             <div className="mb-4">
-              <ConfidenceBand confPct={confPct} color={color} />
+              <ConfidenceBand
+                confPct={rawConfPct}
+                adjustedPct={adjConfPct}
+                delta={confDelta}
+                reasons={confReasons}
+                color={color}
+              />
             </div>
+
+            {/* ── Avoid reasons (if rejected) ────────────────────────────── */}
+            {isRejected && rejectReasons.length > 0 && (
+              <div className="mb-4 rounded-xl p-3 bg-red-500/8 border border-red-500/20">
+                <div className="flex items-center gap-1.5 mb-1.5">
+                  <AlertTriangle size={10} className="text-red-400" />
+                  <span className="text-[10px] font-semibold text-red-400 uppercase tracking-wider">Filter Triggered</span>
+                </div>
+                {rejectReasons.map((r, i) => (
+                  <p key={i} className="text-[10px] text-red-300/70">{r}</p>
+                ))}
+              </div>
+            )}
 
             {/* ── Signal checklist ───────────────────────────────────────── */}
             <div className="grid grid-cols-2 gap-1 mb-4">

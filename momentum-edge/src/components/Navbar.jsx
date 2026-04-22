@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
 import { Activity, Sun, Moon, Zap } from 'lucide-react'
 import { useClock } from '../hooks/useClock'
+import ConnectionStatus from './ConnectionStatus'
 
 export default function Navbar({ darkMode, onToggleDark, marketOpen }) {
   const time = useClock()
@@ -42,6 +43,7 @@ export default function Navbar({ darkMode, onToggleDark, marketOpen }) {
           <span className={`w-1.5 h-1.5 rounded-full ${marketOpen ? 'bg-green-400' : 'bg-red-400'}`} />
           {marketOpen ? 'MARKET OPEN' : 'MARKET CLOSED'}
         </motion.div>
+        <ConnectionStatus darkMode={darkMode} />
         <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-mono ${
           darkMode ? 'bg-white/5 text-slate-300' : 'bg-black/5 text-slate-600'
         }`}>

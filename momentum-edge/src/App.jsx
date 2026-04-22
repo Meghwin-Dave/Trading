@@ -8,6 +8,7 @@ import ChartSection from './components/ChartSection'
 import ControlsPanel from './components/ControlsPanel'
 import AlertsHistory from './components/AlertsHistory'
 import { useMarketData } from './hooks/useMarketData'
+import PerformanceDashboard from './components/PerformanceDashboard'
 
 export default function App() {
   const [darkMode, setDarkMode] = useState(true)
@@ -19,6 +20,7 @@ export default function App() {
     marketOpen, marketData, multiTFData,
     bestSetup, aligned,
     history, scanRunning, runScan, lastScanTime,
+    tradeLog, performanceStats, markOutcome,
   } = useMarketData()
 
   return (
@@ -77,6 +79,13 @@ export default function App() {
             darkMode={darkMode}
             intradayMode={intradayMode}
             symbolData={marketData[selectedSymbol]}
+          />
+
+          <PerformanceDashboard
+            tradeLog={tradeLog}
+            stats={performanceStats}
+            darkMode={darkMode}
+            onMarkOutcome={markOutcome}
           />
 
           <AlertsHistory history={history} darkMode={darkMode} />
