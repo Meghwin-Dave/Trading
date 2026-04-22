@@ -51,7 +51,12 @@ VITE_UPSTOX_ACCESS_TOKEN=your_access_token_here
 ```bash
 npm run dev
 ```
-
+Kill the process using port 5173 (best)
+Step 1: Find the process
+netstat -ano | findstr :5173
+You’ll get something like:
+TCP    0.0.0.0:5173     ...     LISTENING     12345
+👉 Note the PID (last number, e.g. 12345)
 Output:
 ```
 ✅ Local:   http://localhost:5173/
