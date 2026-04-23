@@ -85,8 +85,7 @@ class UpstoxConnectManager {
       this.ws.binaryType = 'arraybuffer'
 
       this.ws.onopen = () => {
-        console.log('✅ Upstox WebSocket connected')
-        this.connected = true
+        console.log('✅ Upstox WebSocket socket opened')
 
         // Step 3: Subscribe to instruments
         const instruments = Object.values(UPSTOX_INSTRUMENTS)
@@ -100,17 +99,40 @@ class UpstoxConnectManager {
           },
         }
 
-        console.log(`📡 Subscribing to ${instruments.length} instruments...`)
+        console.log(`📡 Subscribing to ${instruments.length} instruments: ${instruments.join(', ')}`)
         this.ws.send(JSON.stringify(subscribeMessage))
 
-        setTimeout(() => {
-          console.log('✅ Subscribed to NIFTY, BANKNIFTY, FINNIFTY')
+        // Wait for first data or 3s timeout for subscription confirmation
+        let dataReceived = false
+        const subTimer = setTimeout(() => {
+          if (!dataReceived) {
+            console.warn('⚠️ No subscription confirmation after 3s, assuming connected')
+          }
+          this.connected = true
           if (onReady) onReady()
-        }, 500)
+        }, 3000)
+
+        // If we receive any message, treat as confirmation
+        const onFirstMessage = () => {
+          if (!dataReceived) {
+            dataReceived = true
+            clearTimeout(subTimer)
+            this.connected = true
+            console.log('✅ Upstox subscribed and receiving data')
+            if (onReady) onReady()
+          }
+        }
+        this._onFirstMessage = onFirstMessage
       }
 
       this.ws.onmessage = (event) => {
         try {
+          // Trigger first message callback if set
+          if (this._onFirstMessage) {
+            this._onFirstMessage()
+            this._onFirstMessage = null
+          }
+
           if (typeof event.data === 'string') {
             const data = JSON.parse(event.data)
             // v3 API sends data in "feeds" or direct format
@@ -138,12 +160,12 @@ class UpstoxConnectManager {
         this.connected = false
       }
 
-      // Timeout safety
+      // Timeout safety (30s for initial auth + subscription)
       setTimeout(() => {
         if (!this.connected && onError) {
-          onError(new Error('Upstox connection timeout (10s)'))
+          onError(new Error('Upstox WebSocket connection timeout (30s)'))
         }
-      }, 10_000)
+      }, 30_000)
 
     } catch (err) {
       console.error('❌ Upstox initialization error:', err.message)

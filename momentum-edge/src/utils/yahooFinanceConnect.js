@@ -151,6 +151,10 @@ class YahooFinanceManager {
     this.connected = false
     console.log('🔌 Yahoo Finance disconnected')
   }
+
+  isConnected() {
+    return this.connected
+  }
 }
 
 export const yfinanceManager = new YahooFinanceManager()

@@ -47,7 +47,15 @@
       "Bash(pkill -f vite)",
       "Bash(taskkill /F /IM node.exe)",
       "Bash(killall -9 node)",
-      "Bash(taskkill /PID 27140 /F)"
+      "Bash(taskkill /PID 27140 /F)",
+      "Bash(node debug-upstox.js)",
+      "Bash(node -e \"require\\('ws'\\)\")",
+      "Bash(timeout 8 node server/index.js)",
+      "Bash(timeout 25 node server/test-decode.js)",
+      "Bash(node -e ' *)",
+      "Bash(timeout 12 node server/index.js)",
+      "mcp__tradingview__tv_launch",
+      "Bash(powershell -Command \"Get-Date -Format 'yyyy-MM-dd_HH-mm'\")"
     ]
   }
 }

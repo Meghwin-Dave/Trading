@@ -1,58 +1,32 @@
-import { useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
 import { LineChart, Minus } from 'lucide-react'
 
 const TV_SYMBOL_MAP = {
-  NIFTY:     'NSE:NIFTY',
+  NIFTY:     'NSE:NIFTY50',
   BANKNIFTY: 'NSE:BANKNIFTY',
-  FINNIFTY:  'NSE:FINNIFTY',
+  FINNIFTY:  'NSE:CNXFINANCE',
 }
 
 export default function ChartSection({ symbol, darkMode, intradayMode, symbolData }) {
-  const containerRef = useRef(null)
-
   // Live key levels from engine; fall back to em-dashes while data loads
   const pdh  = symbolData?.pdh  ?? '—'
   const pdl  = symbolData?.pdl  ?? '—'
   const vwap = symbolData?.vwap ?? '—'
 
-  useEffect(() => {
-    if (!containerRef.current) return
-    containerRef.current.innerHTML = ''
-
-    const script = document.createElement('script')
-    script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js'
-    script.type = 'text/javascript'
-    script.async = true
-    script.innerHTML = JSON.stringify({
-      autosize: true,
-      symbol: TV_SYMBOL_MAP[symbol] ?? 'NSE:NIFTY',
-      interval: intradayMode ? '5' : 'D',
-      timezone: 'Asia/Kolkata',
-      theme: darkMode ? 'dark' : 'light',
-      style: '1',
-      locale: 'en',
-      backgroundColor: darkMode ? 'rgba(8,13,20,0)' : 'rgba(255,255,255,0)',
-      gridColor: darkMode ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)',
-      hide_top_toolbar: false,
-      hide_legend: false,
-      allow_symbol_change: false,
-      save_image: false,
-      studies: ['VWAP@tv-basicstudies', 'MASimple@tv-basicstudies'],
-      support_host: 'https://www.tradingview.com',
-    })
-
-    const wrapper = document.createElement('div')
-    wrapper.className = 'tradingview-widget-container__widget'
-    wrapper.style.height = '100%'
-    wrapper.style.width = '100%'
-    containerRef.current.appendChild(wrapper)
-    containerRef.current.appendChild(script)
-
-    return () => {
-      if (containerRef.current) containerRef.current.innerHTML = ''
-    }
-  }, [symbol, darkMode, intradayMode])
+  // Build iframe URL for TradingView embed — stable, no DOM race conditions
+  const tvSymbol = TV_SYMBOL_MAP[symbol] ?? 'NSE:NIFTY50'
+  const iframeUrl = `https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(tvSymbol)}`
+    + `&interval=${intradayMode ? '5' : 'D'}`
+    + `&theme=${darkMode ? 'dark' : 'light'}`
+    + `&timezone=Asia/Kolkata`
+    + `&style=1`
+    + `&locale=en`
+    + `&hide_top_toolbar=0`
+    + `&hide_legend=0`
+    + `&allow_symbol_change=0`
+    + `&save_image=0`
+    + `&studies=${encodeURIComponent('["VWAP@tv-basicstudies","MASimple@tv-basicstudies"]')}`
+    + `&withdateranges=1`
 
   return (
     <section>
@@ -90,10 +64,12 @@ export default function ChartSection({ symbol, darkMode, intradayMode, symbolDat
         }`}
         style={{ height: 380 }}
       >
-        <div
-          ref={containerRef}
-          className="tradingview-widget-container"
-          style={{ height: '100%', width: '100%' }}
+        <iframe
+          key={`${symbol}-${darkMode}-${intradayMode}`}
+          src={iframeUrl}
+          title={`${symbol} chart`}
+          style={{ height: '100%', width: '100%', border: 0 }}
+          allow="clipboard-copy"
         />
       </motion.div>
     </section>

@@ -181,6 +181,10 @@ class UpstoxRestConnectManager {
     this.callbacks[symbol].push(callback)
   }
 
+  isConnected() {
+    return this.connected
+  }
+
   getStats() {
     return {
       connected: this.connected,

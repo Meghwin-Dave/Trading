@@ -1,85 +1,32 @@
 /**
- * Upstox Auto-Fallback Connector
- * Tries WebSocket first, automatically falls back to REST API polling if WebSocket fails
+ * Upstox connector — uses the local backend proxy.
+ *
+ * Browser WebSocket can't connect to Upstox directly (no auth headers,
+ * CORS blocks localhost). The proxy server (server/index.js) handles
+ * the Upstox connection and streams ticks here via a local WS.
+ *
+ * Run before the frontend:
+ *   npm run server
  */
 
-import { upstoxManager as wsManager } from './upstoxConnect'
-import { upstoxRestManager as restManager } from './upstoxRestConnect'
+import { upstoxProxyManager } from './upstoxProxyConnect'
 
 class UpstoxAutoManager {
   constructor() {
-    this.activeManager = null
-    this.wsManager = wsManager
-    this.restManager = restManager
+    this.activeManager = upstoxProxyManager
   }
 
-  async connect(onReady, onError) {
-    console.log('🔌 Upstox Auto: Attempting WebSocket...')
-
-    let wsConnected = false
-    let wsTimeout = null
-
-    const wsOnReady = () => {
-      wsConnected = true
-      if (wsTimeout) clearTimeout(wsTimeout)
-      this.activeManager = this.wsManager
-      console.log('✅ Upstox Auto: Using WebSocket mode')
-      if (onReady) onReady()
-    }
-
-    const wsOnError = (err) => {
-      wsConnected = false
-      console.warn('⚠️ Upstox Auto: WebSocket failed, falling back to REST API...')
-      console.warn('   Error:', err?.message || String(err))
-      // Fallback to REST
-      this.restManager.connect(
-        () => {
-          this.activeManager = this.restManager
-          console.log('✅ Upstox Auto: Using REST API polling mode')
-          if (onReady) onReady()
-        },
-        onError
-      )
-    }
-
-    // Set 5-second timeout for WebSocket - if it doesn't connect, fall back
-    wsTimeout = setTimeout(() => {
-      if (!wsConnected) {
-        wsOnError(new Error('WebSocket connection timeout'))
-      }
-    }, 5000)
-
-    try {
-      this.wsManager.connect(wsOnReady, wsOnError)
-    } catch (err) {
-      wsOnError(err)
-    }
+  connect(onReady, onError) {
+    console.log('🔌 Upstox Auto: Connecting via backend proxy...')
+    this.activeManager.connect(onReady, onError)
   }
 
-  getCandles(symbol) {
-    return this.activeManager?.getCandles(symbol) || []
-  }
-
-  getLastCandles(symbol, n) {
-    return this.activeManager?.getLastCandles(symbol, n) || []
-  }
-
-  getCurrentPrice(symbol) {
-    return this.activeManager?.getCurrentPrice(symbol)
-  }
-
-  onTick(symbol, callback) {
-    return this.activeManager?.onTick(symbol, callback)
-  }
-
-  getStats() {
-    return this.activeManager?.getStats() || { connected: false, mode: 'None' }
-  }
-
-  disconnect() {
-    this.wsManager.disconnect()
-    this.restManager.disconnect()
-  }
+  isConnected()        { return this.activeManager.isConnected() }
+  getCandles(symbol)   { return this.activeManager.getCandles(symbol) }
+  getCurrentPrice(s)   { return this.activeManager.getCurrentPrice(s) }
+  onTick(sym, cb)      { return this.activeManager.onTick(sym, cb) }
+  getStats()           { return this.activeManager.getStats() }
+  disconnect()         { this.activeManager.disconnect() }
 }
 
 export const upstoxAutoManager = new UpstoxAutoManager()

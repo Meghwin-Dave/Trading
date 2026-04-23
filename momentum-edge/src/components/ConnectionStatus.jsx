@@ -1,8 +1,14 @@
 import { useState, useEffect } from 'react'
 import { Wifi, WifiOff, Cloud, Database } from 'lucide-react'
 import { kiteManager } from '../utils/kiteConnect'
+import { upstoxAutoManager } from '../utils/upstoxAuto'
+import { yfinanceManager } from '../utils/yahooFinanceConnect'
 
 const USE_REAL_DATA = import.meta.env.VITE_USE_REAL_DATA === 'true'
+const DATA_SOURCE = import.meta.env.VITE_DATA_SOURCE || 'yahoo'
+const activeManager = DATA_SOURCE === 'upstox' ? upstoxAutoManager :
+                      DATA_SOURCE === 'kite' ? kiteManager :
+                      yfinanceManager
 
 export default function ConnectionStatus({ darkMode }) {
   const [isConnected, setIsConnected] = useState(false)
@@ -10,9 +16,8 @@ export default function ConnectionStatus({ darkMode }) {
   useEffect(() => {
     if (!USE_REAL_DATA) return
 
-    // Check Kite connection status every 2 seconds
     const interval = setInterval(() => {
-      setIsConnected(kiteManager.isConnected())
+      setIsConnected(activeManager.isConnected())
     }, 2000)
 
     return () => clearInterval(interval)
